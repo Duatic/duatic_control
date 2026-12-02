@@ -60,6 +60,28 @@ Example:
       base_frame_id: "base_link"
 ```
 
+## Adding controllers to a base config
+A bringup package always loads the base config file from its own share directory, so every robot
+runs the same standard controllers, and can take an optional file that adds controllers on top of
+it. `extend_controller_config(base_file, extra_file)` returns the path of a file holding both, to
+pass on wherever the config file is expected:
+
+```python
+from ament_index_python.packages import get_package_share_directory
+from duatic_control import extend_controller_config
+
+controllers_config = extend_controller_config(
+    get_package_share_directory("platform_bringup") + "/config/controllers.yaml",
+    LaunchConfiguration("extra_controllers_yaml").perform(context),
+)
+```
+
+- With an empty `extra_file`, it returns `base_file` unchanged, so the base alone is loaded.
+- The extra file uses the format above, but may only declare new controllers (each with a `type`)
+  and the parameters of those controllers.
+- Changing anything the base file sets (e.g. `update_rate`, or the state or parameters of a base
+  controller) raises a `ValueError` naming both files, so the launch fails.
+
 ## URDF plugin (for usage with Gazebo Sim)
 - Macro parameters: `namespace`, `controllers_file` (absolute path required).
 - The plugin reads the config file and injects it into the ros2_control controller_manager on spawn, the config file must be the same that's passed to the control.launch.py file.
